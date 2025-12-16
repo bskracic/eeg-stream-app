@@ -1,44 +1,30 @@
-import numpy as np
-from PySide6.QtCore import Slot, QTimer
-from PySide6.QtWidgets import QWidget, QVBoxLayout
-import pyqtgraph as pg
+from PySide6.QtCore import Slot
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel
 
-from src import InletPoller
+from src import InletPoller, BrainWidget
+from src.poller import PollerCommunicator
 
 
 class EegVisualizerWindow(QWidget):
 
-    def __init__(self, channel_name="AF3", buffer_size=512):
+    def __init__(self, comm: PollerCommunicator):
         super().__init__()
-        self.setWindowTitle(f"Realtime EEG – {channel_name}")
+        self.comm = comm
 
-        self.buffer_size = buffer_size
-        self.data = np.zeros(buffer_size)
-
+        self.setWindowTitle(f"BrainAge Prediction")
         layout = QVBoxLayout(self)
 
-        self.plot_widget = pg.PlotWidget()
-        self.curve = self.plot_widget.plot(self.data, pen='y')
-        layout.addWidget(self.plot_widget)
+        self.brain_widget = BrainWidget()
+        layout.addWidget(self.brain_widget)
 
-        self.poller = InletPoller()
+        self.poller = InletPoller(comm)
         self.poller.start()
-
-        self.timer = QTimer()
-        self.timer.timeout.connect(self.update_plot)
-        self.timer.start(50)
+        self.comm.batch_acquired.connect(self.update_prediction)
 
     @Slot()
-    def update_plot(self):
-        updated = False
-        while not self.poller.eeg_queue.empty():
-            _, sample = self.poller.eeg_queue.get()
-            self.data = np.roll(self.data, -1)
-            self.data[-1] = sample[0] # or any other channel?
-            updated = True
-
-        if updated:
-            self.curve.setData(self.data)
+    def update_prediction(self, prediction: dict[str, int]):
+        print(prediction)
+        self.brain_widget.update_visualization(prediction)
 
     def cleanup(self):
         self.poller.stop()

@@ -31,7 +31,6 @@ class WebSocketWorker(threading.Thread):
         self._ws: Optional[websocket.WebSocketApp] = None
 
     def stop(self):
-        """Signal the thread to stop and close the websocket if it's open."""
         self._stop_event.set()
         if self._ws:
             try:
@@ -99,7 +98,6 @@ class WebSocketWorker(threading.Thread):
                 self.comm.device_found.emit(HEADSET_ID)
 
     def run(self):
-        """Main thread loop: connect, run_forever, reconnect on errors."""
         backoff = 1.0
         while not self._stop_event.is_set():
             try:

@@ -1,17 +1,22 @@
-import queue
 import threading
 
+from PySide6.QtCore import QObject, Signal
 from pylsl import StreamInlet
 from pylsl.resolve import resolve_stream
 
-STREAM_NAME = "EEG"
-COLUMNS = ["AF3", "F7", "F3", "FC5", "T7", "P7", "O1", "O2", "P8", "T8", "FC6", "F4", "F8", "AF4"]
+from src.inference_utils import get_brain_age, STREAM_NAME, BATCH_SIZE
+
+
+class PollerCommunicator(QObject):
+    batch_acquired = Signal(dict)
+
 
 class InletPoller:
-    def __init__(self):
+    def __init__(self, comm: PollerCommunicator):
         self._stop_event = threading.Event()
         self._thread = threading.Thread(target=self._run)
-        self.eeg_queue = queue.Queue(maxsize=512)
+        self.batch = []
+        self.comm = comm
         self.inlet = None
 
     def start(self):
@@ -31,13 +36,18 @@ class InletPoller:
             if timestamp is None:
                 return
             timestamp = int(sample[0])
-            sample_read = sample[3:16]
-            print(sample)
-            self.eeg_queue.put((timestamp, sample_read))
+            sample_read = sample[3:17]
+
+            self.batch.append(sample_read)
+            if len(self.batch) == BATCH_SIZE:
+                print('batch acquired')
+                result = get_brain_age(self.batch)
+                self.comm.batch_acquired.emit(result)
+                self.batch = []
 
     @staticmethod
     def _init_inlet() -> StreamInlet:
-        # Try to request stream (also TODO make this visualized)
+        # TODO make the status visible in the label
         inlet = None
         while True:
             stream_data = resolve_stream('type', STREAM_NAME)

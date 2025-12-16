@@ -1,6 +1,7 @@
 from PySide6.QtCore import QCoreApplication
 from PySide6.QtWidgets import QWidget, QLabel, QPushButton, QVBoxLayout
 
+from src.poller import PollerCommunicator
 from src.worker import Communicator, WebSocketWorker
 from src.eeg_visualizer_window import EegVisualizerWindow
 
@@ -32,17 +33,15 @@ class MainWindow(QWidget):
         layout.addWidget(self.continue_btn)
         layout.addWidget(self.quit_btn)
 
-        # Connect signals
         self.comm.device_found.connect(self.on_device_found)
         self.comm.connection_status.connect(self.on_connection_status)
 
     def open_view_window(self):
-        w = EegVisualizerWindow()
+        w = EegVisualizerWindow(PollerCommunicator())
         w.show()
         self.child_windows.append(w)
 
     def on_device_found(self, label: str):
-        # Update the device label in the UI thread
         if label:
             self.device_label.setText(f"Device: {label}")
             self.continue_btn.setEnabled(True)
@@ -53,5 +52,4 @@ class MainWindow(QWidget):
         self.status_label.setText(f"Status: {status}")
 
     def handle_quit(self):
-        # Trigger app quit; this will fire aboutToQuit which calls cleanup registered there.
         QCoreApplication.quit()
