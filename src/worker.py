@@ -94,8 +94,9 @@ class WebSocketWorker(threading.Thread):
         # QUERY HEADSETS RESPONSE
         if data.get("id") == 3 and "result" in data:
             global HEADSET_ID
-            HEADSET_ID = data["result"][0]["id"]
-            self.comm.device_found.emit(HEADSET_ID)
+            if len(data["result"]) != 0:
+                HEADSET_ID = data["result"][0]["id"]
+                self.comm.device_found.emit(HEADSET_ID)
 
     def run(self):
         """Main thread loop: connect, run_forever, reconnect on errors."""

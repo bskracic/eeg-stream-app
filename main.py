@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QApplication
 from src import WebSocketWorker, Communicator
 from src.main_window import MainWindow
 
-
+EMOTIV_WEBSOCKET_URL = "wss://localhost:6868"
 
 def main():
     app = QApplication([])
@@ -20,17 +20,19 @@ def main():
     client_id = args.client_id
     client_secret = args.client_secret
 
-
-    url = "wss://localhost:6868"
-    ws_worker = WebSocketWorker(comm=comm, url=url, client_id=client_id, client_secret=client_secret, sslopt={"cert_reqs": ssl.CERT_NONE})
+    ws_worker = WebSocketWorker(comm=comm, url=EMOTIV_WEBSOCKET_URL, client_id=client_id, client_secret=client_secret, sslopt={"cert_reqs": ssl.CERT_NONE})
     ws_worker.start()
 
     window = MainWindow(comm, ws_worker)
     window.show()
 
     def cleanup():
+        for child in window.child_windows:
+            child.cleanup()
+            child.close()
         ws_worker.stop()
         ws_worker.join(timeout=3.0)
+        print('application cleaned up')
 
     app.aboutToQuit.connect(cleanup)
     app.exec()
