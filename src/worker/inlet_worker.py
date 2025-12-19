@@ -5,14 +5,14 @@ from pylsl import StreamInlet
 from pylsl.resolve import resolve_stream
 
 from src.inference_utils import get_brain_age, STREAM_NAME, BATCH_SIZE
+from .websocket_server import inference_queue
 
-
-class PollerCommunicator(QObject):
+class InletPollerCommunicator(QObject):
     batch_acquired = Signal(dict)
 
 
-class InletPoller:
-    def __init__(self, comm: PollerCommunicator):
+class InletPollerWorker:
+    def __init__(self, comm: InletPollerCommunicator):
         self._stop_event = threading.Event()
         self._thread = threading.Thread(target=self._run)
         self.batch = []
@@ -42,7 +42,9 @@ class InletPoller:
             if len(self.batch) == BATCH_SIZE:
                 print('batch acquired')
                 result = get_brain_age(self.batch)
+                print(f'prediction: {result}')
                 self.comm.batch_acquired.emit(result)
+                inference_queue.put_nowait(result)
                 self.batch = []
 
     @staticmethod

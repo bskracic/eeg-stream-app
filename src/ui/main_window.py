@@ -1,13 +1,13 @@
 from PySide6.QtCore import QCoreApplication
 from PySide6.QtWidgets import QWidget, QLabel, QPushButton, QVBoxLayout
 
-from src.poller import PollerCommunicator
-from src.worker import Communicator, WebSocketWorker
-from src.eeg_visualizer_window import EegVisualizerWindow
+from src.worker.inlet_worker import InletPollerCommunicator
+from src.worker.emotiv_config_worker import EmotivConfigPollerCommunicator, EmotivConfigPollerWorker
+from src.ui.eeg_visualizer_window import EegVisualizerWindow
 
 
 class MainWindow(QWidget):
-    def __init__(self, comm: Communicator, ws_worker: WebSocketWorker):
+    def __init__(self, comm: EmotivConfigPollerCommunicator, ws_worker: EmotivConfigPollerWorker):
         super().__init__()
         self.comm = comm
         self.ws_worker = ws_worker
@@ -37,7 +37,7 @@ class MainWindow(QWidget):
         self.comm.connection_status.connect(self.on_connection_status)
 
     def open_view_window(self):
-        w = EegVisualizerWindow(PollerCommunicator())
+        w = EegVisualizerWindow(InletPollerCommunicator())
         w.show()
         self.child_windows.append(w)
 

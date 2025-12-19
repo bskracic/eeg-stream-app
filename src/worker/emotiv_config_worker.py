@@ -13,12 +13,12 @@ HEADSET_ID = None
 def send(ws, obj):
     ws.send(json.dumps(obj))
 
-class Communicator(QObject):
+class EmotivConfigPollerCommunicator(QObject):
     device_found = Signal(str)
     connection_status = Signal(str)
 
-class WebSocketWorker(threading.Thread):
-    def __init__(self, comm: Communicator, url: str, client_id: str, client_secret: str, sslopt=None,  poll_interval: float = 1.0):
+class EmotivConfigPollerWorker(threading.Thread):
+    def __init__(self, comm: EmotivConfigPollerCommunicator, url: str, client_id: str, client_secret: str, sslopt=None, poll_interval: float = 1.0):
         super().__init__(daemon=True)
         self.comm = comm
         self.url = url
